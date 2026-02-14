@@ -1,0 +1,114 @@
+# Default configuration for the Cost Calculation Pipeline
+#
+# This file defines provider cost rates, precision settings, and
+# ClickHouse SQL generation defaults.
+
+pipeline:
+  # Integer multiplier to avoid floating-point precision loss in ClickHouse.
+  # All costs are stored as: cost_usd * precision_multiplier
+  # and divided back when displaying to the user.
+  cost_precision_multiplier: 1_000_000_000
+
+  # Default ClickHouse table name for cost SQL generation
+  default_table: "request_response_rmt"
+
+  # When true, generated SQL divides by precision_multiplier to return dollars
+  sql_in_dollars: true
+
+# Provider configurations with URL patterns and per-token cost rates.
+# Rates are in USD per token unless otherwise noted.
+#
+# Each provider entry:
+#   pattern:  regex matching the provider's API URL
+#   costs:    list of model cost entries
+#     model:
+#       value:    model name or prefix
+#       operator: "equals" | "startsWith" | "includes"
+#     cost:
+#       prompt_token:            cost per input token
+#       completion_token:        cost per output token
+#       prompt_cache_write_token: cost per cache write token (optional)
+#       prompt_cache_read_token:  cost per cache read token (optional)
+#       prompt_audio_token:       cost per audio input token (optional)
+#       completion_audio_token:   cost per audio output token (optional)
+#       per_image:               cost per image (optional)
+#       per_call:                cost per API call (optional)
+
+providers:
+  - name: "OPENAI"
+    pattern: "^https://(us\\.)?api\\.openai\\.com(/|$)"
+    costs:
+      - model: { value: "gpt-4o", operator: "equals" }
+        cost: { prompt_token: 0.0000025, completion_token: 0.00001 }
+      - model: { value: "gpt-4o-mini", operator: "equals" }
+        cost: { prompt_token: 0.00000015, completion_token: 0.0000006 }
+      - model: { value: "gpt-4-turbo", operator: "startsWith" }
+        cost: { prompt_token: 0.00001, completion_token: 0.00003 }
+      - model: { value: "gpt-4", operator: "equals" }
+        cost: { prompt_token: 0.00003, completion_token: 0.00006 }
+      - model: { value: "gpt-3.5-turbo", operator: "startsWith" }
+        cost: { prompt_token: 0.0000005, completion_token: 0.0000015 }
+      - model: { value: "o1", operator: "equals" }
+        cost: { prompt_token: 0.000015, completion_token: 0.00006 }
+      - model: { value: "o1-mini", operator: "equals" }
+        cost: { prompt_token: 0.000003, completion_token: 0.000012 }
+      - model: { value: "o3-mini", operator: "equals" }
+        cost: { prompt_token: 0.0000011, completion_token: 0.0000044 }
+
+  - name: "ANTHROPIC"
+    pattern: "^https://api\\.anthropic\\.com"
+    costs:
+      - model: { value: "claude-opus-4", operator: "equals" }
+        cost:
+          prompt_token: 0.000015
+          completion_token: 0.000075
+          prompt_cache_write_token: 0.00001875
+          prompt_cache_read_token: 0.0000015
+      - model: { value: "claude-sonnet-4", operator: "equals" }
+        cost:
+          prompt_token: 0.000003
+          completion_token: 0.000015
+          prompt_cache_write_token: 0.00000375
+          prompt_cache_read_token: 0.0000003
+      - model: { value: "claude-3-5-sonnet", operator: "startsWith" }
+        cost:
+          prompt_token: 0.000003
+          completion_token: 0.000015
+          prompt_cache_write_token: 0.00000375
+          prompt_cache_read_token: 0.0000003
+      - model: { value: "claude-3-5-haiku", operator: "startsWith" }
+        cost:
+          prompt_token: 0.0000008
+          completion_token: 0.000004
+          prompt_cache_write_token: 0.000001
+          prompt_cache_read_token: 0.00000008
+      - model: { value: "claude-3-haiku", operator: "startsWith" }
+        cost:
+          prompt_token: 0.00000025
+          completion_token: 0.00000125
+          prompt_cache_write_token: 0.0000003125
+          prompt_cache_read_token: 0.000000025
+
+  - name: "GOOGLE"
+    pattern: "^https://(.*\\.)?googleapis\\.com"
+    costs:
+      - model: { value: "gemini-2.0-flash", operator: "startsWith" }
+        cost: { prompt_token: 0.0000001, completion_token: 0.0000004 }
+      - model: { value: "gemini-1.5-pro", operator: "startsWith" }
+        cost: { prompt_token: 0.00000125, completion_token: 0.000005 }
+      - model: { value: "gemini-1.5-flash", operator: "startsWith" }
+        cost: { prompt_token: 0.000000075, completion_token: 0.0000003 }
+
+  - name: "DEEPSEEK"
+    pattern: "^https://api\\.deepseek\\.com"
+    costs:
+      - model: { value: "deepseek-chat", operator: "equals" }
+        cost:
+          prompt_token: 0.00000027
+          completion_token: 0.0000011
+          prompt_cache_read_token: 0.000000018
+      - model: { value: "deepseek-reasoner", operator: "equals" }
+        cost:
+          prompt_token: 0.00000055
+          completion_token: 0.00000219
+          prompt_cache_read_token: 0.000000055
